@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OCS Codex中转站桥接器</title>
+  <style>
+    :root{font-family:system-ui,"Microsoft YaHei",sans-serif;color:#182230;background:#f3f6fb;font-synthesis:none}
+    *{box-sizing:border-box}body{margin:0;padding:32px 16px}.wrap{max-width:760px;margin:auto}
+    header{margin:0 0 22px}h1{font-size:25px;margin:0 0 8px}p{color:#657184;line-height:1.6;margin:0}
+    .card{background:white;border:1px solid #e2e8f0;border-radius:14px;padding:22px;margin:14px 0;box-shadow:0 5px 20px #18304a0a}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{margin-bottom:15px}.field:last-child{margin-bottom:0}
+    label{display:block;font-size:13px;font-weight:650;margin-bottom:6px}.hint{font-size:12px;color:#738095;margin-top:5px}
+    input,select,textarea{width:100%;border:1px solid #cfd8e5;border-radius:8px;padding:10px 11px;font:inherit;background:#fff;color:#182230}
+    input:focus,select:focus,textarea:focus{outline:2px solid #9dbbff;border-color:#4b7fff}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:650;cursor:pointer;background:#315efb;color:white}
+    button.secondary{background:#edf2f8;color:#26354a}button:hover{filter:brightness(.97)}button:disabled{opacity:.6;cursor:wait}
+    #status{font-size:13px;min-height:20px;margin-top:12px;color:#42516a}#status.error{color:#b42318}#status.ok{color:#16794b}
+    #config{min-height:250px;font:12px/1.55 ui-monospace,Consolas,monospace;background:#f7f9fc}
+    .note{background:#fff8e7;border:1px solid #f3dfaa;color:#664d10;border-radius:9px;padding:12px 14px;font-size:13px;line-height:1.6}
+    @media(max-width:600px){body{padding:20px 12px}.grid{grid-template-columns:1fr}.card{padding:17px}}
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>OCS Codex中转站桥接器</h1>
+    <p>将OCS题目请求转发到你配置的Codex中转站。API Key只保存在本机。</p>
+  </header>
+  <section class="card">
+    <div class="grid">
+      <div class="field">
+        <label for="base">API地址</label>
+        <input id="base" autocomplete="url" value="https://api.daitu.cc/v1">
+        <div class="hint">通常填到/v1；也可填完整的/v1/responses或/v1/chat/completions地址。</div>
+      </div>
+      <div class="field">
+        <label for="protocol">接口协议</label>
+        <select id="protocol"><option value="responses">Responses API（Codex常用）</option><option value="chat_completions">Chat Completions</option></select>
+        <div class="hint">可选择Responses API或Chat Completions；实际权限由中转站和API Key决定。</div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="key">API Key</label>
+      <input id="key" type="password" autocomplete="new-password" placeholder="尚未配置">
+      <div class="hint" id="keyHint">保存后密钥写入本机config.json；已保存时留空会保留原密钥。</div>
+    </div>
+    <div class="grid">
+      <div class="field">
+        <label for="model">模型名称</label>
+        <input id="model" list="models" placeholder="填写中转站支持的模型ID">
+        <datalist id="models"></datalist>
+        <div class="hint">点“读取模型”可从中转站获取可用模型列表。</div>
+      </div>
+      <div class="field">
+        <label for="effort">推理强度</label>
+        <select id="effort"><option value="">使用中转站默认值</option><option value="low">low</option><option value="medium">medium</option><option value="high">high</option></select>
+      <div class="hint">Responses API和Chat Completions会分别使用各自的推理强度参数；报参数错误时选默认值。</div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="timeout">单题超时（秒）</label>
+      <input id="timeout" type="number" min="5" max="300" value="60">
+    </div>
+    <div class="actions">
+      <button id="save">保存设置</button>
+      <button id="modelsBtn" class="secondary">读取模型</button>
+      <button id="test" class="secondary">测试连接</button>
+    </div>
+    <div id="status" role="status"></div>
+  </section>
+  <section class="card">
+    <h2 style="font-size:17px;margin:0 0 8px">OCS题库配置</h2>
+    <p style="font-size:13px;margin-bottom:12px">复制下方JSON到OCS的“通用→全局设置→题库配置”，保存后刷新课程页面。</p>
+    <textarea id="config" readonly spellcheck="false"></textarea>
+    <div class="actions"><button id="copy" class="secondary">复制OCS配置</button></div>
+  </section>
+  <div class="note">请勿把API Key或本地授权码发给他人。OCS配置包含本机桥接器的访问授权码，请只粘贴到自己的OCS设置中。</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),status=$('status');
+function message(text,kind=''){status.textContent=text;status.className=kind;}
+async function json(url,options={}){const r=await fetch(url,options);const data=await r.json();if(!r.ok)throw Error(data.error||data.msg||`HTTP ${r.status}`);return data;}
+function values(){return{base_url:$('base').value.trim(),api_key:$('key').value,model:$('model').value.trim(),protocol:$('protocol').value,reasoning_effort:$('effort').value,timeout:Number($('timeout').value||60)}}
+async function save(){const b=$('save');b.disabled=true;try{const v=values();const result=await json('/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v)});$('key').value='';$('keyHint').textContent=result.settings.api_key_set?'API Key已保存在本机；留空会保留原密钥。':'尚未配置API Key。';message('设置已保存。','ok');await loadConfig();return true}catch(e){message(e.message,'error');return false}finally{b.disabled=false}}
+async function load(){try{const s=await json('/settings');$('base').value=s.base_url;$('model').value=s.model;$('protocol').value=s.protocol;$('effort').value=s.reasoning_effort;$('timeout').value=s.timeout;$('keyHint').textContent=s.api_key_set?'API Key已保存在本机；留空会保留原密钥。':'尚未配置API Key。';await loadConfig()}catch(e){message(e.message,'error')}}
+async function loadConfig(){const c=await json('/ocs-config');$('config').value=JSON.stringify(c.config,null,2)}
+$('save').onclick=save;
+$('modelsBtn').onclick=async()=>{if(!await save())return;try{const r=await json('/models');const list=$('models');list.replaceChildren(...r.models.map(m=>{const option=document.createElement('option');option.value=String(m);return option}));message(`读取到${r.models.length}个模型。`,'ok')}catch(e){message(e.message,'error')}};
+$('test').onclick=async()=>{if(!await save())return;const b=$('test');b.disabled=true;message('正在请求中转站…');try{const r=await json('/test',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});message(r.message,'ok')}catch(e){message(e.message,'error')}finally{b.disabled=false}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('config').value);message('OCS配置已复制。','ok')}catch(e){$('config').focus();$('config').select();document.execCommand('copy');message('OCS配置已复制。','ok')}};
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "base_url": "https://api.daitu.cc/v1",
+  "api_key": "",
+  "model": "",
+  "protocol": "responses",
+  "reasoning_effort": "",
+  "timeout": 60,
+  "ocs_token": ""
+}

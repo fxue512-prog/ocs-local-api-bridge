@@ -1,0 +1,14 @@
+config.json
+config.local.json
+config.*.local.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+__pycache__/
+*.py[cod]
+.venv/
+*.log
