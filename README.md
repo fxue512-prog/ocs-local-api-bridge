@@ -16,10 +16,10 @@
 1. 在本项目的GitHub页面点击绿色的“Code”按钮，选择“Download ZIP”，下载并解压到本机文件夹。也可以安装Git后运行以下命令：
 
    ```powershell
-   git clone https://github.com/你的用户名/你的仓库名.git
+   git clone https://github.com/fxue512-prog/ocs-local-api-bridge.git
    ```
 
-   将命令中的用户名和仓库名替换成当前项目的GitHub地址。
+   命令会在当前目录下创建`ocs-local-api-bridge`文件夹。
 
 2. 安装Python3.10或更新版本。项目使用Python标准库，无需额外安装依赖。
 3. 双击解压目录中的`start.bat`。服务启动后会打开`http://127.0.0.1:8765`配置页面；也可以在项目目录运行`py -3 app.py`。
@@ -27,6 +27,10 @@
 5. 复制页面下方生成的OCS配置，打开OCS的“通用→全局设置→题库配置”，粘贴并保存，然后刷新课程页面。
 
 桥接器必须保持运行，OCS才能访问本机题库。停止服务时，在启动窗口按`Ctrl+C`。
+
+## 可选中转站（作者邀请链接）
+
+作者本人使用Daitu中转站。如果你也想试用，可以通过[邀请注册链接](https://daitu.cc/register?aff=Y6DEH95KAEWM)注册，或填写邀请码`Y6DEH95KAEWM`。这是作者的邀请链接；如果你通过此链接注册，作者可能获得邀请返利。使用该中转站完全自愿，你也可以选择任何兼容的服务商；注册前请自行查看其价格、服务条款和数据政策。
 
 ## 配置说明
 
